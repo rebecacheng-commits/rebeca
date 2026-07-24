@@ -1,0 +1,20 @@
+{
+  "name": "bd-registration-server",
+  "version": "1.0.0",
+  "description": "BD信息登记系统后端服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "docx": "^9.7.1",
+    "exceljs": "^4.4.0",
+    "express": "^4.18.2",
+    "google-auth-library": "^10.9.0",
+    "multer": "^2.1.1",
+    "sqlite3": "^6.0.1"
+  }
+}

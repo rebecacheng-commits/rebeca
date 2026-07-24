@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>查款 / Payment Lookup</title>
+<!-- 浏览器端 Excel 解析（复用项目已有 ExcelJS，本地文件，不联网） -->
+<script src="/vendor/exceljs.min.js"></script>
+<style>
+  :root{
+    --green:#16a34a; --green-bg:#e9f7ef; --border:#e5e7eb; --bg:#f7f8fa; --white:#fff;
+    --text:#1f2328; --text2:#5f6368; --hint:#9aa0a6; --hl:#fff3cd; --hl-border:#f0c419; --radius:8px;
+    --amber:#b45309; --amber-bg:#fffaf0; --amber-line:#f3d9a4; --bd2:#e8edf2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;min-width:980px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--white);
+    border-bottom:1px solid var(--border);padding:12px 24px;position:sticky;top:0;z-index:10;}
+  .topbar h1{font-size:18px;font-weight:600;margin:0;}
+  .topbar .sub{font-size:12px;color:var(--hint);margin-left:10px;font-weight:400;}
+  .back{font-size:13px;color:var(--green);text-decoration:none;}
+  .back:hover{text-decoration:underline;}
+  .langs{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+  .lang-btn{border:none;background:var(--white);color:var(--text2);font-size:12px;padding:5px 11px;cursor:pointer;border-right:1px solid var(--border);}
+  .lang-btn:last-child{border-right:none;}
+  .lang-btn.active{background:var(--green);color:#fff;}
+  .wrap{max-width:1340px;margin:0 auto;padding:22px 24px 60px;}
+  /* 左右分栏：左功能区固定 320 sticky，右结果区自适应 */
+  .layout{display:flex;gap:18px;align-items:flex-start;}
+  .left{width:320px;flex-shrink:0;position:sticky;top:16px;display:flex;flex-direction:column;}
+  .right{flex:1;min-width:0;}
+  .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;}
+  .drop{border:2px dashed var(--border);border-radius:var(--radius);padding:26px;text-align:center;color:var(--text2);cursor:pointer;transition:.15s;}
+  .drop:hover,.drop.over{border-color:var(--green);background:var(--green-bg);}
+  .drop strong{color:var(--green);}
+  .muted{color:var(--hint);font-size:12px;}
+  .status{font-size:13px;color:var(--text2);margin:10px 0 0;}
+  /* 筛选面板（左栏，纵向堆叠，输入全宽） */
+  .filters{display:flex;flex-direction:column;gap:11px;align-items:stretch;}
+  .fg{display:flex;flex-direction:column;gap:4px;}
+  .fg label{font-size:11px;color:var(--text2);}
+  .fg input{height:34px;padding:4px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--white);width:100%;}
+  .fchk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);cursor:pointer;height:32px;}
+  .fbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd2);}
+  .fbtn{height:32px;padding:0 12px;border:1px solid var(--border);background:var(--white);border-radius:6px;cursor:pointer;font-size:13px;color:var(--text2);}
+  .fbtn:hover{border-color:var(--green);color:var(--green);}
+  /* 统计栏（可点击筛选） */
+  .stats{display:flex;flex-wrap:wrap;gap:10px;}
+  .stat{display:flex;flex-direction:column;gap:2px;padding:10px 16px;border:1px solid var(--bd2);border-radius:10px;
+    background:var(--white);cursor:pointer;min-width:104px;transition:.12s;user-select:none;}
+  .stat:hover{background:#f6f8fb;}
+  .stat .num{font-size:19px;font-weight:700;color:var(--text);line-height:1.1;}
+  .stat .lbl{font-size:11px;color:var(--text2);}
+  .stat.on{border-color:var(--green);background:var(--green-bg);}
+  .stat.on .num{color:var(--green);}
+  .stat.amber.on{border-color:var(--amber-line);background:var(--amber-bg);}
+  .stat.amber.on .num{color:var(--amber);}
+  /* Vendor 折叠列表 */
+  .vlist{display:flex;flex-direction:column;gap:8px;}
+  .vg{border:1px solid var(--bd2);border-radius:12px;background:var(--white);overflow:hidden;}
+  /* 含 50,000 整数倍：左缘琥珀竖条（inset 阴影，不占横向排版） */
+  .vg.flag{box-shadow:inset 3px 0 0 var(--amber);}
+  .vrow{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;transition:.12s;}
+  .vrow:hover{background:#f6f8fb;}
+  .vrow .arrow{color:var(--hint);font-size:11px;width:12px;flex-shrink:0;transition:transform .15s;}
+  .vg.open .vrow .arrow{transform:rotate(90deg);}
+  .vrow .code{font-weight:700;font-size:14px;color:var(--text);white-space:nowrap;flex-shrink:0;}
+  .vrow .flagico{color:var(--amber);font-size:13px;flex-shrink:0;margin-left:-4px;}
+  .vrow .meta{color:var(--text2);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .vrow .cnt{color:var(--text2);font-size:12px;white-space:nowrap;flex-shrink:0;}
+  .vrow .sum{font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;
+    text-align:right;min-width:120px;}
+  .vdetail{display:none;border-top:1px solid var(--bd2);}
+  .vg.open .vdetail{display:block;}
+  .drow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px 8px 40px;font-size:13px;border-bottom:1px solid #f1f4f8;}
+  .drow:last-child{border-bottom:none;}
+  .drow .d{color:var(--text2);}
+  .drow .a{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--text);min-width:120px;}
+  .drow.hl{background:var(--amber-bg);}
+  .drow.hl .d{color:var(--amber);}
+  .drow.hl .a{font-weight:700;color:var(--amber);}
+  .drow .flag{color:var(--amber);margin-right:5px;}
+  /* 未匹配清单 */
+  .um-table{width:100%;border-collapse:collapse;}
+  .um-table th,.um-table td{padding:8px 14px;text-align:left;border-bottom:1px solid var(--bd2);font-size:13px;}
+  .um-table th{color:var(--text2);font-weight:600;font-size:12px;}
+  .um-table td.amt,.um-table th.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .um-table td{color:var(--amber);}
+  .jump{color:var(--green);cursor:pointer;text-decoration:none;border-bottom:1px dashed var(--green);}
+  .jump:hover{opacity:.8;}
+  @keyframes flashRow{0%{background:var(--amber-bg);}100%{background:transparent;}}
+  .flash{animation:flashRow 1.6s ease-out;}
+  .denied{max-width:520px;margin:90px auto;text-align:center;}
+  .denied h2{color:#b91c1c;}
+  .hidden{display:none;}
+  /* 窄屏：上下堆叠，左栏取消 sticky 与固定宽度 */
+  @media (max-width:1000px){
+    body{min-width:0;}
+    .wrap{padding:16px 14px 50px;}
+    .layout{flex-direction:column;}
+    .left{width:auto;position:static;}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div><h1 style="display:inline;">💰 <span data-i18n="navTitle">查款</span><span class="sub" data-i18n="sub">Payment Lookup · 交易备注 PAID TO 匹配 Vendor</span></h1></div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="langs">
+      <button class="lang-btn active" data-lang="zh">中</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="es">ES</button>
+    </div>
+    <a class="back" data-i18n="back" href="/">← 返回系统</a>
+  </div>
+</div>
+
+<div id="denied" class="denied hidden">
+  <h2 data-i18n="deniedH">⛔ 无访问权限</h2>
+  <p class="muted" data-i18n="deniedP">查款功能仅对运营管理员 / 超级管理员开放。请先在系统主页用对应角色登录后再进入。</p>
+  <a class="back" data-i18n="deniedBack" href="/">← 返回系统主页登录</a>
+</div>
+
+<div id="app" class="wrap hidden">
+  <div class="layout">
+    <!-- 左：功能区（sticky） -->
+    <div class="left">
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:6px;" data-i18n="uploadTitle">上传银行流水 Excel（.xlsx）</div>
+        <div class="muted" style="margin-bottom:12px;" data-i18n-html="uploadDesc">
+          识别「交易备注」中 <code>PAID TO=&lt;银行账号&gt;</code> → 匹配 Vendor 银行账号 → 按 Vendor 展示各交易日期金额；金额为 <strong>50,000 整数倍</strong>时高亮。
+        </div>
+        <div id="drop" class="drop">
+          <div style="font-size:26px;">📄</div>
+          <div data-i18n-html="dropText">点击或拖拽 <strong>.xlsx</strong> 文件到此处</div>
+          <div class="muted" id="vendorLoadInfo">正在加载 Vendor 银行账号映射…</div>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx" class="hidden">
+        <div class="status" id="status"></div>
+      </div>
+
+      <!-- 筛选面板（解析后显示） -->
+      <div id="filterCard" class="card hidden">
+        <div class="filters">
+          <div class="fg"><label data-i18n="fKwLabel">Vendor Code / Vendor名 / 银行账号</label><input type="text" id="fKeyword" class="kw" data-i18n-ph="fKwPh" placeholder="输入 Vendor Code / Vendor名 / 银行账号…"></div>
+          <div class="fg"><label data-i18n="fFrom">起始日期</label><input type="date" id="fFrom"></div>
+          <div class="fg"><label data-i18n="fTo">结束日期</label><input type="date" id="fTo"></div>
+          <div class="fg"><label data-i18n="fExact">具体金额（单笔，精确）</label><input type="number" id="fExact" placeholder="如 50000"></div>
+          <div class="fg"><label data-i18n="fMin">最小金额（单笔）</label><input type="number" id="fMin" placeholder="如 50000"></div>
+          <div class="fg"><label data-i18n="fMax">最大金额（单笔）</label><input type="number" id="fMax" placeholder="如 100000"></div>
+          <label class="fchk"><input type="checkbox" id="fHl"> <span data-i18n="fHl">只看 50,000 整数倍</span></label>
+        </div>
+        <div class="fbtns">
+          <button class="fbtn" id="expandAll" data-i18n="expandAll">▾ 全部展开</button>
+          <button class="fbtn" id="collapseAll" data-i18n="collapseAll">▸ 全部收起</button>
+          <button class="fbtn" id="fClear" data-i18n="clear">✕ 清除筛选</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：结果区 -->
+    <div class="right">
+      <div id="results"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const adminToken = localStorage.getItem('bdAdminToken') || '';
+
+// ==================== 三语 i18n ====================
+const I18N = {
+  zh: {
+    navTitle:'查款', sub:'Payment Lookup · 交易备注 PAID TO 匹配 Vendor', back:'← 返回系统',
+    deniedH:'⛔ 无访问权限', deniedP:'查款功能仅对运营管理员 / 超级管理员开放。请先在系统主页用对应角色登录后再进入。', deniedBack:'← 返回系统主页登录',
+    uploadTitle:'上传银行流水 Excel（.xlsx）',
+    uploadDesc:'识别「交易备注」中 <code>PAID TO=&lt;银行账号&gt;</code> → 匹配 Vendor 银行账号 → 按 Vendor 展示各交易日期金额；金额为 <strong>50,000 整数倍或 30,000</strong>时高亮。',
+    dropText:'点击或拖拽 <strong>.xlsx</strong> 文件到此处',
+    fKwLabel:'Vendor Code / Vendor名 / 银行账号', fKwPh:'输入 Vendor Code / Vendor名 / 银行账号…',
+    fFrom:'起始日期', fTo:'结束日期', fExact:'具体金额（单笔，精确）', fMin:'最小金额（单笔）', fMax:'最大金额（单笔）',
+    fHl:'只看 50,000 整数倍 / 30,000', expandAll:'▾ 全部展开', collapseAll:'▸ 全部收起', clear:'✕ 清除筛选',
+    vendorLoading:'正在加载 Vendor 银行账号映射…', vendorLoaded:'已加载 {n} 个 Vendor 银行账号映射', vendorLoadFail:'⚠️ 加载 Vendor 映射失败：{e}',
+    parsing:'正在解析「{f}」…', onlyXlsx:'⚠️ 仅支持 .xlsx 文件', noSheet:'⚠️ 文件中没有工作表',
+    noCols:'⚠️ 未识别到「交易备注」和「交易金额」列，请检查表头', parsed:'解析完成：{f}（表头第 {r} 行，识别 {n} 笔 PAID TO）',
+    parseFail:'❌ 解析失败：{e}', restored:'已恢复上次数据：{f}{t} · 重新上传可覆盖',
+    statVendor:'Vendor 数', statTxn:'交易笔数', statHl:'50,000 整数倍 / 30,000', statUnmatched:'未匹配账号',
+    noRecords:'没有符合条件的记录。', noCode:'(无 Vendor Code)', unit:'笔', flagTitle:'含 {n} 笔高亮金额（50,000 整数倍 / 30,000）',
+    umTitle:'未匹配到 Vendor 的 PAID TO 账号', umAcct:'银行账号', umCnt:'笔数', umSum:'合计',
+    umFoot:'这些账号在交易备注中出现，但系统内没有银行账号与之匹配的 Vendor。'
+  },
+  en: {
+    navTitle:'Payment Lookup', sub:'Match PAID TO bank account in notes to Vendors', back:'← Back',
+    deniedH:'⛔ No access', deniedP:'Payment Lookup is available only to Ops / Super admins. Please sign in with the right role on the main page first.', deniedBack:'← Back to main page to sign in',
+    uploadTitle:'Upload bank statement Excel (.xlsx)',
+    uploadDesc:'Detect <code>PAID TO=&lt;bank account&gt;</code> in the note → match the Vendor bank account → show each Vendor\'s transactions by date; amounts that are multiples of <strong>50,000 or exactly 30,000</strong> are highlighted.',
+    dropText:'Click or drag a <strong>.xlsx</strong> file here',
+    fKwLabel:'Vendor Code / Vendor name / Bank account', fKwPh:'Vendor Code / name / bank account…',
+    fFrom:'From date', fTo:'To date', fExact:'Exact amount (per txn)', fMin:'Min amount (per txn)', fMax:'Max amount (per txn)',
+    fHl:'Only ×50,000 / 30,000', expandAll:'▾ Expand all', collapseAll:'▸ Collapse all', clear:'✕ Clear',
+    vendorLoading:'Loading Vendor bank-account map…', vendorLoaded:'Loaded {n} Vendor bank-account mappings', vendorLoadFail:'⚠️ Failed to load Vendor map: {e}',
+    parsing:'Parsing "{f}"…', onlyXlsx:'⚠️ Only .xlsx files are supported', noSheet:'⚠️ No worksheet in the file',
+    noCols:'⚠️ Could not detect the Note and Amount columns, check the header', parsed:'Done: {f} (header at row {r}, {n} PAID TO found)',
+    parseFail:'❌ Parse failed: {e}', restored:'Restored last data: {f}{t} · re-upload to replace',
+    statVendor:'Vendors', statTxn:'Transactions', statHl:'×50,000 / 30,000', statUnmatched:'Unmatched accts',
+    noRecords:'No matching records.', noCode:'(no Vendor Code)', unit:'txns', flagTitle:'{n} highlighted (×50,000 / 30,000)',
+    umTitle:'PAID TO accounts not matched to any Vendor', umAcct:'Bank account', umCnt:'Count', umSum:'Total',
+    umFoot:'These accounts appear in the notes but no Vendor with a matching bank account exists in the system.'
+  },
+  es: {
+    navTitle:'Consulta de Pagos', sub:'Empareja la cuenta PAID TO del concepto con Vendors', back:'← Volver',
+    deniedH:'⛔ Sin acceso', deniedP:'La Consulta de Pagos solo está disponible para administradores de Operaciones / Súper. Inicia sesión con el rol adecuado en la página principal.', deniedBack:'← Volver para iniciar sesión',
+    uploadTitle:'Subir Excel de estado de cuenta (.xlsx)',
+    uploadDesc:'Detecta <code>PAID TO=&lt;cuenta bancaria&gt;</code> en el concepto → empareja la cuenta del Vendor → muestra las transacciones por fecha; los importes múltiplos de <strong>50,000 o exactamente 30,000</strong> se resaltan.',
+    dropText:'Haz clic o arrastra un archivo <strong>.xlsx</strong> aquí',
+    fKwLabel:'Vendor Code / Nombre / Cuenta bancaria', fKwPh:'Vendor Code / nombre / cuenta…',
+    fFrom:'Fecha inicio', fTo:'Fecha fin', fExact:'Importe exacto (por transacción)', fMin:'Importe mínimo (por transacción)', fMax:'Importe máximo (por transacción)',
+    fHl:'Solo ×50,000 / 30,000', expandAll:'▾ Expandir todo', collapseAll:'▸ Contraer todo', clear:'✕ Limpiar',
+    vendorLoading:'Cargando mapa de cuentas de Vendors…', vendorLoaded:'{n} cuentas de Vendor cargadas', vendorLoadFail:'⚠️ Error al cargar el mapa de Vendors: {e}',
+    parsing:'Procesando "{f}"…', onlyXlsx:'⚠️ Solo se admiten archivos .xlsx', noSheet:'⚠️ El archivo no tiene hoja',
+    noCols:'⚠️ No se detectaron las columnas Concepto e Importe, revisa el encabezado', parsed:'Listo: {f} (encabezado fila {r}, {n} PAID TO)',
+    parseFail:'❌ Error al procesar: {e}', restored:'Datos anteriores restaurados: {f}{t} · vuelve a subir para reemplazar',
+    statVendor:'Vendors', statTxn:'Transacciones', statHl:'×50,000 / 30,000', statUnmatched:'No emparejadas',
+    noRecords:'Sin registros que coincidan.', noCode:'(sin Vendor Code)', unit:'trans.', flagTitle:'{n} resaltados (×50,000 / 30,000)',
+    umTitle:'Cuentas PAID TO sin Vendor emparejado', umAcct:'Cuenta bancaria', umCnt:'Cant.', umSum:'Total',
+    umFoot:'Estas cuentas aparecen en los conceptos pero no existe ningún Vendor con esa cuenta bancaria en el sistema.'
+  }
+};
+let currentLang = localStorage.getItem('cashLookupLang') || localStorage.getItem('bdLang') || 'zh';
+if (!I18N[currentLang]) currentLang = 'zh';
+const L = k => (I18N[currentLang] && I18N[currentLang][k] != null) ? I18N[currentLang][k] : k;
+const tf = (k, vars) => { let s = L(k); for (const p in (vars||{})) s = s.split('{'+p+'}').join(vars[p]); return s; };
+// 状态文案需在切换语言时重渲染，故记录其 key+vars
+let vendorInfoState = { key: 'vendorLoading', vars: {} };
+let statusState = null; // { key, vars }
+function setVendorInfo(key, vars) { vendorInfoState = { key, vars: vars || {} }; const el = $('vendorLoadInfo'); if (el) el.textContent = tf(key, vars); }
+function setStatus(key, vars) { statusState = key ? { key, vars: vars || {} } : null; const el = $('status'); if (el) el.textContent = statusState ? tf(key, vars) : ''; }
+function applyStaticI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (I18N[currentLang][k] != null) el.textContent = I18N[currentLang][k]; });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { const k = el.getAttribute('data-i18n-html'); if (I18N[currentLang][k] != null) el.innerHTML = I18N[currentLang][k]; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { const k = el.getAttribute('data-i18n-ph'); if (I18N[currentLang][k] != null) el.setAttribute('placeholder', I18N[currentLang][k]); });
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : currentLang;
+}
+function setLang(lang) {
+  if (!I18N[lang]) return;
+  currentLang = lang;
+  try { localStorage.setItem('cashLookupLang', lang); } catch (e) {}
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  applyStaticI18n();
+  // 动态文案 + 结果区重渲染
+  if (vendorInfoState) setVendorInfo(vendorInfoState.key, vendorInfoState.vars);
+  if (statusState) setStatus(statusState.key, statusState.vars);
+  if (allTxns.length || allUnmatched.length) applyFilters();
+}
+
+let vendorByAccount = new Map();
+let allTxns = [];        // {vendorCode, companyName, bankAccount, account, date, amount}
+let allUnmatched = [];   // {account, date, amount}
+let statFilter = null;   // null | 'hl' | 'unmatched'（统计栏点击筛选，仅影响展示）
+let expandedState = {};  // vendorKey -> bool（用户手动展开/收起的记忆，覆盖默认规则）
+
+const digits = s => String(s == null ? '' : s).replace(/\D/g, '');
+// 高亮金额：50,000 整数倍（50k/100k/150k…）或 精确 30,000
+const isHighlight = a => a != null && a > 0 && (Math.abs(a % 50000) < 0.001 || Math.abs(a - 30000) < 0.001);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt2 = a => a==null ? '—' : a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0 = a => a==null ? '—' : a.toLocaleString('en-US',{maximumFractionDigits:0});
+// 单元格金额：整数倍不显示小数（50,000），普通金额保留两位（37,500.50）
+const fmtCell = a => a==null ? '—' : (isHighlight(a) ? fmt0(a) : fmt2(a));
+
+// 统计栏点击：toggle 同项取消、点 Vendor/交易 视为清除筛选
+function setStatFilter(f) { statFilter = (statFilter === f) ? null : (f || null); applyFilters(); }
+// 折叠/展开单个 Vendor，并记忆用户选择
+function toggleVg(el) {
+  const vg = el.closest('.vg'); if (!vg) return;
+  const open = vg.classList.toggle('open');
+  if (vg.dataset.key) expandedState[vg.dataset.key] = open;
+}
+// 一键全部展开 / 收起（直接操作当前 DOM，并记忆，保持当前筛选）
+function setAllExpanded(v) {
+  document.querySelectorAll('#results .vg').forEach(vg => {
+    vg.classList.toggle('open', v);
+    if (vg.dataset.key) expandedState[vg.dataset.key] = v;
+  });
+}
+
+// ---- 数据持久化：刷新不丢失，重新上传覆盖 ----
+const STORAGE_KEY = 'cashLookupData';
+function saveData(fileName) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ allTxns, allUnmatched, fileName, savedAt: Date.now() })); }
+  catch (e) { /* 超出容量等忽略，不影响当前会话使用 */ }
+}
+function loadSaved() {
+  try { const s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : null; }
+  catch (e) { return null; }
+}
+
+async function checkRole() {
+  if (!adminToken) return '';
+  try {
+    const r = await fetch('/api/admin/check', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken }, body: JSON.stringify({ token: adminToken }) });
+    const d = await r.json();
+    return (d && d.valid) ? (d.role || '') : '';
+  } catch (e) { return ''; }
+}
+
+async function loadVendorMap() {
+  const r = await fetch('/api/records');
+  const d = await r.json();
+  const rows = (d && d.data) || [];
+  vendorByAccount = new Map();
+  rows.forEach(rec => {
+    const acc = digits(rec.bankAccount);
+    if (!acc) return;
+    const prev = vendorByAccount.get(acc);
+    if (!prev || (!prev.vendorCode && rec.vendorCode)) {
+      vendorByAccount.set(acc, { vendorCode: rec.vendorCode || '', companyName: rec.companyName || '', bankAccount: rec.bankAccount || '' });
+    }
+  });
+  setVendorInfo('vendorLoaded', { n: vendorByAccount.size });
+}
+
+function cellText(cell) {
+  if (!cell) return '';
+  const v = cell.value;
+  if (v == null) return '';
+  if (typeof v === 'object') {
+    if (v.text != null) return String(v.text);
+    if (v.result != null) return String(v.result);
+    if (v.richText) return v.richText.map(t => t.text).join('');
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    return String(v);
+  }
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return String(v);
+}
+function parseAmount(s) {
+  const t = String(s == null ? '' : s).replace(/[^0-9.\-]/g, '');
+  if (t === '' || t === '-' || t === '.') return null;
+  const n = Number(t);
+  return isNaN(n) ? null : n;
+}
+// 归一化日期为 YYYY-MM-DD（去掉 00:00:00 等）
+function normDate(s) {
+  const t = String(s == null ? '' : s).trim();
+  const m = t.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+  const d = new Date(t);
+  return isNaN(d) ? t : d.toISOString().slice(0, 10);
+}
+
+function detectColumns(ws) {
+  const max = Math.min(10, ws.rowCount);
+  for (let r = 1; r <= max; r++) {
+    const row = ws.getRow(r);
+    let dateCol = 0, amtCol = 0, noteCol = 0;
+    row.eachCell((cell, c) => {
+      const t = cellText(cell).replace(/\s/g, '');
+      if (!noteCol && /(交易备注|备注|摘要|note|remark|descrip)/i.test(t)) noteCol = c;
+      if (!amtCol && /(交易金额|金额|发生额|amount)/i.test(t)) amtCol = c;
+      if (!dateCol && /(交易日期|日期|date)/i.test(t)) dateCol = c;
+    });
+    if (noteCol && amtCol) return { headerRow: r, dateCol, amtCol, noteCol };
+  }
+  return null;
+}
+
+async function handleFile(file) {
+  if (!file) return;
+  if (!/\.xlsx$/i.test(file.name)) { setStatus('onlyXlsx'); return; }
+  setStatus('parsing', { f: file.name });
+  $('results').innerHTML = ''; $('filterCard').classList.add('hidden');
+  allTxns = []; allUnmatched = []; statFilter = null; expandedState = {};
+  try {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await file.arrayBuffer());
+    const ws = wb.worksheets[0];
+    if (!ws) { setStatus('noSheet'); return; }
+    const cols = detectColumns(ws);
+    if (!cols) { setStatus('noCols'); return; }
+
+    const rePaid = /PAID\s*TO\s*=\s*([0-9][0-9\s\-]*)/i;
+    for (let r = cols.headerRow + 1; r <= ws.rowCount; r++) {
+      const row = ws.getRow(r);
+      const note = cellText(row.getCell(cols.noteCol));
+      if (!note) continue;
+      const m = note.match(rePaid);
+      if (!m) continue;
+      const acc = digits(m[1]);
+      if (!acc) continue;
+      const amount = parseAmount(cellText(row.getCell(cols.amtCol)));
+      const date = cols.dateCol ? normDate(cellText(row.getCell(cols.dateCol))) : '';
+      const v = vendorByAccount.get(acc);
+      if (v) allTxns.push({ vendorCode: v.vendorCode, companyName: v.companyName, bankAccount: v.bankAccount, account: acc, date, amount });
+      else allUnmatched.push({ account: acc, date, amount });
+    }
+
+    saveData(file.name);   // 最新上传覆盖旧数据，刷新后可恢复
+    $('filterCard').classList.remove('hidden');
+    applyFilters();
+    setStatus('parsed', { f: file.name, r: cols.headerRow, n: allTxns.length + allUnmatched.length });
+  } catch (e) {
+    setStatus('parseFail', { e: e.message });
+  }
+}
+
+function applyFilters() {
+  const kw = ($('fKeyword').value || '').trim().toLowerCase();
+  const from = $('fFrom').value, to = $('fTo').value;
+  const min = $('fMin').value === '' ? null : Number($('fMin').value);
+  const max = $('fMax').value === '' ? null : Number($('fMax').value);
+  const exact = $('fExact').value === '' ? null : Number($('fExact').value);
+  const onlyHl = $('fHl').checked;
+  const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+  const pass = (t, hasVendor) => {
+    if (onlyHl && !isHighlight(t.amount)) return false;
+    if (exact != null && (t.amount == null || Math.abs(t.amount - exact) > 0.005)) return false; // 具体金额精确匹配
+    if (min != null && (t.amount == null || t.amount < min)) return false;
+    if (max != null && (t.amount == null || t.amount > max)) return false;
+    if (from && (!isDate(t.date) || t.date < from)) return false;
+    if (to && (!isDate(t.date) || t.date > to)) return false;
+    if (kw) {
+      // 匹配：Vendor Code / Vendor名(公司) / 银行账号 / 账号数字；未匹配条目按账号匹配
+      const hay = hasVendor
+        ? [t.vendorCode, t.companyName, t.bankAccount, t.account].filter(Boolean).join(' ').toLowerCase()
+        : String(t.account || '').toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  };
+
+  const txns = allTxns.filter(t => pass(t, true));
+  const unmatched = allUnmatched.filter(t => pass(t, false));
+
+  const groups = new Map();
+  txns.forEach(t => {
+    const key = t.vendorCode || ('acct:' + t.account);
+    if (!groups.has(key)) groups.set(key, { vendorCode: t.vendorCode, companyName: t.companyName, bankAccount: t.bankAccount, account: t.account, txns: [] });
+    groups.get(key).txns.push(t);
+  });
+  render(groups, unmatched, txns);
+}
+
+function render(groups, unmatched, txns) {
+  const hlTotal = txns.filter(t => isHighlight(t.amount)).length;
+  const unmatchedAccts = new Set(unmatched.map(u => u.account)).size;
+  const allGroups = [...groups.values()].sort((a,b)=>(a.vendorCode||'').localeCompare(b.vendorCode||''));
+
+  let html = '';
+  // ---- 统计栏（可点击筛选）----
+  const chip = (key, num, lbl, amber) =>
+    '<div class="stat' + (amber ? ' amber' : '') + (statFilter === key ? ' on' : '') + '" onclick="setStatFilter(' + (key ? "'" + key + "'" : 'null') + ')">'
+    + '<span class="num">' + num + '</span><span class="lbl">' + lbl + '</span></div>';
+  html += '<div class="card"><div class="stats">'
+    + chip(null, groups.size, L('statVendor'))
+    + chip(null, txns.length, L('statTxn'))
+    + chip('hl', hlTotal, L('statHl'), true)
+    + chip('unmatched', unmatchedAccts, L('statUnmatched'))
+    + '</div></div>';
+
+  // ---- 按统计筛选决定展示哪些 ----
+  let showGroups = allGroups, showUnmatched = unmatched;
+  if (statFilter === 'hl') { showGroups = allGroups.filter(g => g.txns.some(t => isHighlight(t.amount))); showUnmatched = []; }
+  else if (statFilter === 'unmatched') { showGroups = []; }
+
+  if (showGroups.length === 0 && showUnmatched.length === 0) {
+    html += '<div class="card muted">' + L('noRecords') + '</div>';
+    $('results').innerHTML = html; return;
+  }
+
+  // ---- Vendor 折叠列表 ----
+  if (showGroups.length) {
+    html += '<div class="vlist">';
+    showGroups.forEach(g => {
+      const key = g.vendorCode || ('acct:' + g.account);
+      const sum = g.txns.reduce((s,t)=>s+(t.amount||0),0);
+      const hlCount = g.txns.filter(t => isHighlight(t.amount)).length;
+      const open = (key in expandedState) ? expandedState[key] : hlCount > 0;  // 默认：含整数倍则展开
+      html += '<div class="vg' + (hlCount ? ' flag' : '') + (open ? ' open' : '') + '" data-key="' + esc(key) + '">';
+      html += '<div class="vrow" onclick="toggleVg(this)">'
+        + '<span class="arrow">▶</span>'
+        + '<span class="code">' + esc(g.vendorCode || L('noCode')) + '</span>'
+        + (hlCount ? '<span class="flagico" title="' + esc(tf('flagTitle', { n: hlCount })) + '">⚑</span>' : '')
+        + '<span class="meta">' + esc(g.companyName || '') + (g.bankAccount || g.account ? ' · ' + esc(g.bankAccount || g.account) : '') + '</span>'
+        + '<span class="cnt">' + g.txns.length + ' ' + L('unit') + '</span>'
+        + '<span class="sum">' + fmt2(sum) + '</span>'
+        + '</div>';
+      html += '<div class="vdetail">';
+      g.txns.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(t => {
+        const hl = isHighlight(t.amount);
+        html += '<div class="drow' + (hl ? ' hl' : '') + '">'
+          + '<span class="d">' + (hl ? '<span class="flag">⚑</span>' : '') + esc(t.date || '—') + '</span>'
+          + '<span class="a">' + fmtCell(t.amount) + '</span>'
+          + '</div>';
+      });
+      html += '</div></div>';
+    });
+    html += '</div>';
+  }
+
+  // ---- 未匹配清单 ----
+  if (showUnmatched.length) {
+    const byAcc = new Map();
+    showUnmatched.forEach(u => { if (!byAcc.has(u.account)) byAcc.set(u.account, []); byAcc.get(u.account).push(u); });
+    html += '<div class="card" id="unmatchedSection" style="margin-top:16px;"><div style="font-weight:600;margin-bottom:10px;">' + L('umTitle') + '</div>';
+    html += '<table class="um-table"><thead><tr><th>' + L('umAcct') + '</th><th>' + L('umCnt') + '</th><th class="amt">' + L('umSum') + '</th></tr></thead><tbody>';
+    [...byAcc.entries()].forEach(([acc, list]) => {
+      const sum = list.reduce((s,t)=>s+(t.amount||0),0);
+      html += '<tr><td>' + esc(acc) + '</td><td>' + list.length + '</td><td class="amt">' + fmt2(sum) + '</td></tr>';
+    });
+    html += '</tbody></table><div class="muted" style="margin-top:8px;">' + L('umFoot') + '</div></div>';
+  }
+
+  $('results').innerHTML = html;
+}
+
+(async () => {
+  // 语言：先应用静态翻译 + 绑定切换按钮（无论是否有权限都可切）
+  applyStaticI18n();
+  document.querySelectorAll('.lang-btn').forEach(b => { b.classList.toggle('active', b.dataset.lang === currentLang); b.onclick = () => setLang(b.dataset.lang); });
+
+  const role = await checkRole();
+  if (role !== 'ops' && role !== 'super') { $('denied').classList.remove('hidden'); return; }
+  $('app').classList.remove('hidden');
+  setVendorInfo('vendorLoading');
+  try { await loadVendorMap(); } catch (e) { setVendorInfo('vendorLoadFail', { e: e.message }); }
+
+  const drop = $('drop'), input = $('fileInput');
+  drop.onclick = () => input.click();
+  input.onchange = () => handleFile(input.files[0]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); handleFile(e.dataTransfer.files[0]); };
+
+  ['fKeyword','fFrom','fTo','fExact','fMin','fMax'].forEach(id => { $(id).oninput = applyFilters; $(id).onchange = applyFilters; });
+  $('fHl').onchange = applyFilters;
+  $('fClear').onclick = () => { ['fKeyword','fFrom','fTo','fExact','fMin','fMax'].forEach(id => $(id).value=''); $('fHl').checked=false; applyFilters(); };
+  $('expandAll').onclick = () => setAllExpanded(true);
+  $('collapseAll').onclick = () => setAllExpanded(false);
+
+  // 刷新恢复：若本地存有上次解析结果，直接复原展示（重新上传会覆盖）
+  const saved = loadSaved();
+  if (saved && Array.isArray(saved.allTxns) && (saved.allTxns.length || (saved.allUnmatched && saved.allUnmatched.length))) {
+    allTxns = saved.allTxns; allUnmatched = saved.allUnmatched || [];
+    $('filterCard').classList.remove('hidden');
+    applyFilters();
+    const when = saved.savedAt ? new Date(saved.savedAt).toLocaleString() : '';
+    setStatus('restored', { f: saved.fileName || '', t: when ? '（' + when + '）' : '' });
+  }
+})();
+</script>
+</body>
+</html>

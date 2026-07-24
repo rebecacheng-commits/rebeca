@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BD信息登记系统 — 使用教程 & Playbook</title>
+<style>
+:root {
+  --bg: #FAFBFB; --white: #FFFFFF; --border: #E4E7EC;
+  --text: #101828; --text2: #475467; --text3: #667085;
+  --accent: #2563EB; --accent-light: #EFF8FF;
+  --green: #137333; --green-bg: #E6F4EA;
+  --red: #C5221F; --red-bg: #FCE8E6;
+  --blue: #1A73E8; --blue-bg: #E8F0FE;
+  --purple: #7620B3; --purple-bg: #F3E8FD;
+  --orange: #B45309; --orange-bg: #FEF3C7;
+  --radius: 8px; --radius-lg: 12px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+.container { max-width: 880px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* Header */
+.doc-header { text-align: center; padding: 48px 0 32px; border-bottom: 2px solid var(--border); margin-bottom: 40px; }
+.doc-header h1 { font-size: 28px; font-weight: 700; color: var(--text); margin-bottom: 8px; letter-spacing: -0.5px; }
+.doc-header .subtitle { font-size: 14px; color: var(--text3); }
+.doc-header .badges { margin-top: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.badge-blue { background: var(--blue-bg); color: var(--blue); }
+.badge-green { background: var(--green-bg); color: var(--green); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
+
+/* TOC */
+.toc { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 40px; }
+.toc h2 { font-size: 16px; margin-bottom: 12px; color: var(--text); }
+.toc ol { columns: 2; column-gap: 24px; }
+.toc li { font-size: 13px; margin-bottom: 4px; break-inside: avoid; }
+.toc a { color: var(--accent); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+
+/* Sections */
+.section { margin-bottom: 48px; }
+.section h2 { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); display: inline-block; }
+.section h3 { font-size: 17px; font-weight: 600; color: var(--text); margin: 24px 0 10px; }
+.section h4 { font-size: 14px; font-weight: 600; color: var(--text2); margin: 16px 0 6px; }
+.section p, .section li { font-size: 14px; color: var(--text2); }
+.section ul, .section ol { padding-left: 20px; margin-bottom: 12px; }
+.section li { margin-bottom: 4px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 12px 0 16px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+th { background: #F9FAFB; font-weight: 600; color: var(--text3); text-transform: uppercase; font-size: 11px; letter-spacing: 0.3px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+td { color: var(--text2); }
+
+/* Code */
+code { background: #F2F4F7; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-family: 'SF Mono', 'Menlo', 'Consolas', monospace; color: var(--accent); }
+pre { background: #1E293B; color: #E2E8F0; padding: 16px 20px; border-radius: var(--radius); overflow-x: auto; margin: 12px 0 16px; font-size: 13px; line-height: 1.6; font-family: 'SF Mono', 'Menlo', 'Consolas', monospace; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+/* Callouts */
+.callout { padding: 12px 16px; border-radius: var(--radius); margin: 12px 0; font-size: 13px; }
+.callout-info { background: var(--accent-light); border-left: 3px solid var(--accent); }
+.callout-warn { background: var(--orange-bg); border-left: 3px solid var(--orange); }
+.callout-tip { background: var(--green-bg); border-left: 3px solid var(--green); }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; }
+.flow-step { background: var(--blue-bg); color: var(--blue); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.flow-arrow { color: var(--text3); font-size: 14px; }
+.flow-end { background: var(--green-bg); color: var(--green); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.flow-churn { background: var(--red-bg); color: var(--red); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+
+/* Playbook cards */
+.playbook-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 16px 0; }
+.playbook-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+.playbook-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+.playbook-card ol { margin: 0; padding-left: 18px; }
+.playbook-card li { font-size: 12px; margin-bottom: 3px; }
+
+/* Architecture */
+.arch-box { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px; line-height: 1.8; text-align: center; color: var(--text2); margin: 12px 0; }
+
+/* Pill inline */
+.pill { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.pill-g { background: var(--green-bg); color: var(--green); }
+.pill-r { background: var(--red-bg); color: var(--red); }
+.pill-b { background: var(--blue-bg); color: var(--blue); }
+.pill-o { background: var(--orange-bg); color: var(--orange); }
+.pill-p { background: var(--purple-bg); color: var(--purple); }
+
+@media (max-width: 640px) {
+  .toc ol { columns: 1; }
+  .playbook-grid { grid-template-columns: 1fr; }
+  .container { padding: 20px 16px 60px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ============ HEADER ============ -->
+<div class="doc-header">
+  <h1>📋 BD信息登记系统</h1>
+  <div class="subtitle">使用教程 & Playbook</div>
+  <div class="badges">
+    <span class="badge badge-blue">v6.15.0</span>
+    <span class="badge badge-green">Node.js + SQLite</span>
+    <span class="badge badge-purple">端口 3002</span>
+  </div>
+</div>
+
+<!-- ============ TOC ============ -->
+<div class="toc">
+  <h2>📑 目录</h2>
+  <ol>
+    <li><a href="#s1">系统概览</a></li>
+    <li><a href="#s2">快速启动</a></li>
+    <li><a href="#s3">功能板块详解</a></li>
+    <li><a href="#s4">谈判进度状态机</a></li>
+    <li><a href="#s5">管理员功能</a></li>
+    <li><a href="#s6">多语言切换</a></li>
+    <li><a href="#s7">数据备份与恢复</a></li>
+    <li><a href="#s8">Excel 导入导出</a></li>
+    <li><a href="#s9">DChat 通知</a></li>
+    <li><a href="#s10">常见问题排查</a></li>
+    <li><a href="#s11">操作 Playbook</a></li>
+    <li><a href="#s12">API 接口参考</a></li>
+    <li><a href="#s13">数据库字段一览</a></li>
+  </ol>
+</div>
+
+<!-- ============ 1. 概览 ============ -->
+<div class="section" id="s1">
+  <h2>1. 系统概览</h2>
+  <p>BD 信息登记系统是一套面向 BD（商务拓展）团队的线索全生命周期管理工具，覆盖从<strong>线索录入 → 谈判推进 → 合同签约 → 入驻跟进 → 运营交接</strong>的完整流程。</p>
+
+  <h3>核心能力</h3>
+  <table>
+    <tr><th>能力</th><th>说明</th></tr>
+    <tr><td>线索登记</td><td>在线录入供应商/BD信息，5字段实时重复检测</td></tr>
+    <tr><td>谈判进度状态机</td><td>严格顺序流转：NDA Send → … → Contract Signed，含 Churned 流失分支</td></tr>
+    <tr><td>入驻跟进</td><td>签约后激活，管理 Vendor Code/ID、银行账号、注册费、押金、采购注册等</td></tr>
+    <tr><td>运营交接倒计时</td><td>基于28天自动倒计时，DChat 到期提醒</td></tr>
+    <tr><td>转化漏斗分析</td><td>按阶段/VM 维度查看转化率</td></tr>
+    <tr><td>Vendor 清单</td><td>独立视图管理已签约和历史 Vendor</td></tr>
+    <tr><td>三语支持</td><td>中文 / English / Español 一键切换</td></tr>
+    <tr><td>自动备份</td><td>每6小时本地备份 + 每天云端归档</td></tr>
+  </table>
+
+  <h3>系统架构</h3>
+  <div class="arch-box">
+    ┌─────────────┐&nbsp;&nbsp;HTTP/REST&nbsp;&nbsp;┌──────────────────┐&nbsp;&nbsp;SQLite&nbsp;&nbsp;┌──────────────┐<br>
+    │&nbsp;&nbsp;浏览器前端&nbsp;&nbsp;│ ←──────────→ │&nbsp;&nbsp;Node.js 后端&nbsp;&nbsp;&nbsp;│ ←────────→ │ bd_registration.db │<br>
+    │&nbsp;&nbsp;index.html&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;server.js&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    └─────────────┘&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└──────────────────┘&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└──────────────┘<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DChat 通知&nbsp;&nbsp;│&nbsp;&nbsp;云端备份<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(dws CLI)&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;(Cooper 空间)
+  </div>
+</div>
+
+<!-- ============ 2. 快速启动 ============ -->
+<div class="section" id="s2">
+  <h2>2. 快速启动</h2>
+
+  <h3>环境要求</h3>
+  <ul>
+    <li><strong>Node.js</strong> 14+（推荐 18+）</li>
+    <li><strong>操作系统</strong>: macOS / Linux / Windows</li>
+    <li><strong>D-Chat 客户端</strong>（可选，用于 DChat 通知）</li>
+  </ul>
+
+  <h3>安装与启动</h3>
+  <pre><code>cd /Users/didi/Desktop/bd-registration-server
+npm install        # 首次安装依赖
+npm start          # 启动服务</code></pre>
+  <p>启动成功后终端显示：</p>
+  <pre><code>🚀 BD信息登记系统运行在 http://localhost:3002
+💾 数据库: SQLite (.../data/bd_registration.db)
+📥 数据导出: Excel</code></pre>
+
+  <h3>访问地址</h3>
+  <table>
+    <tr><th>类型</th><th>地址</th></tr>
+    <tr><td>本机访问</td><td><code>http://localhost:3002</code></td></tr>
+    <tr><td>局域网访问</td><td><code>http://&lt;你的IP&gt;:3002</code></td></tr>
+    <tr><td>公网访问</td><td>ngrok 地址（见下方）</td></tr>
+  </table>
+
+  <h3>后台运行（PM2）</h3>
+  <pre><code>npm install -g pm2
+pm2 start server.js --name bd-system
+pm2 status            # 查看状态
+pm2 logs bd-system    # 查看日志
+pm2 restart bd-system # 重启
+pm2 stop bd-system    # 停止</code></pre>
+
+  <h3>外网访问（ngrok）</h3>
+  <pre><code>ngrok http 3002
+# 将生成的公网地址分享给同事</code></pre>
+  <div class="callout callout-warn">⚠️ 免费版 ngrok 地址每次重启会变化。</div>
+</div>
+
+<!-- ============ 3. 功能板块 ============ -->
+<div class="section" id="s3">
+  <h2>3. 功能板块详解</h2>
+  <p>系统共 5 大板块，通过顶部锚点导航切换：</p>
+  <div class="flow">
+    <span class="flow-step">线索登记</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-step">线索追踪</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-step">入驻跟进</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-step">转化分析</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-step">Vendor 清单</span>
+  </div>
+
+  <!-- 3.1 -->
+  <h3>3.1 线索登记</h3>
+  <p><strong>位置</strong>: 页面顶部卡片区域 &nbsp;|&nbsp; <strong>用途</strong>: 录入新的 BD 线索/供应商信息</p>
+
+  <h4>表单字段</h4>
+  <table>
+    <tr><th>字段</th><th>必填</th><th>说明</th></tr>
+    <tr><td>VM 姓名</td><td><span class="pill pill-r">必填</span></td><td>登记此线索的 VM 姓名</td></tr>
+    <tr><td>供应商类型</td><td>选填</td><td>Individual / Corporate / Fleet</td></tr>
+    <tr><td>公司名称</td><td><span class="pill pill-r">必填</span></td><td>供应商/合作方公司名称</td></tr>
+    <tr><td>联系人姓名</td><td>选填</td><td>对方联系人</td></tr>
+    <tr><td>联系人电话</td><td>选填</td><td>对方电话</td></tr>
+    <tr><td>WhatsApp</td><td>选填</td><td>对方 WhatsApp</td></tr>
+    <tr><td>联系人邮箱</td><td>选填</td><td>对方邮箱（失焦自动校验格式）</td></tr>
+    <tr><td>计划运营城市</td><td>选填</td><td>MTY / CDMX</td></tr>
+    <tr><td>计划运营区域</td><td>选填</td><td>选城市后解锁：MTY→20个Zone / CDMX→60个Zone</td></tr>
+  </table>
+
+  <h4>重复检测</h4>
+  <p>5 个字段在<strong>失焦时自动检测</strong>重复，提交时也全量检测：</p>
+  <ul>
+    <li>公司名称、联系人姓名、联系人电话、WhatsApp、联系人邮箱</li>
+    <li>重复字段标红高亮 + Toast 提示</li>
+  </ul>
+
+  <!-- 3.2 -->
+  <h3>3.2 线索追踪</h3>
+  <p><strong>位置</strong>: 页面主板块 &nbsp;|&nbsp; <strong>用途</strong>: 查看和管理所有线索的谈判进度</p>
+
+  <h4>列表字段</h4>
+  <table>
+    <tr><th>列</th><th>说明</th></tr>
+    <tr><td>VM 姓名</td><td>登记人</td></tr>
+    <tr><td>供应商类型</td><td>Individual / Corporate / Fleet</td></tr>
+    <tr><td>公司名称</td><td>供应商名称</td></tr>
+    <tr><td>联系人 / 电话 / WhatsApp / 邮箱</td><td>联系方式</td></tr>
+    <tr><td>城市 / 区域</td><td>计划运营地区</td></tr>
+    <tr><td>登记时间</td><td>自动记录</td></tr>
+    <tr><td>谈判进度</td><td>下拉框推进（见状态机）</td></tr>
+    <tr><td>文件审核</td><td>待审 / 已审 / 驳回</td></tr>
+    <tr><td>CAS号</td><td>合同流程号（签约后激活）</td></tr>
+    <tr><td>计划运营日期</td><td>签约后激活</td></tr>
+    <tr><td>4周交接倒计时</td><td>自动计算</td></tr>
+    <tr><td>交接 RM</td><td>签约后激活</td></tr>
+  </table>
+
+  <h4>筛选功能</h4>
+  <p>顶部 5 个筛选条件（AND 逻辑）：关键词搜索、城市、区域、谈判进度、供应商类型</p>
+
+  <h4>谈判进度推进</h4>
+  <ol>
+    <li>点击「谈判进度」下拉框</li>
+    <li>选择下一状态</li>
+    <li><span class="pill pill-o">Contract Requested</span> → 弹入驻文件链接弹窗</li>
+    <li><span class="pill pill-g">Contract Signed</span> → 弹合同链接弹窗</li>
+    <li>其他状态直接生效</li>
+  </ol>
+
+  <h4>SLA 节点耗时监控</h4>
+  <p>谈判进度/文件审核 Badge 下方显示迷你进度条：</p>
+  <ul>
+    <li><strong>CR→CS 耗时</strong>：SLA 3 天</li>
+    <li><strong>文件审核耗时</strong>：SLA 2 天</li>
+  </ul>
+  <p>状态：<span class="pill pill-g">🟢 按时</span> <span class="pill pill-b">🔵 进行中</span> <span class="pill pill-o">🟠 临近超期</span> <span class="pill pill-r">🔴 超期</span></p>
+
+  <!-- 3.3 -->
+  <h3>3.3 入驻跟进</h3>
+  <p><strong>位置</strong>: 页面「入驻跟进」板块 &nbsp;|&nbsp; <strong>用途</strong>: 管理签约供应商的入驻流程（Master-Detail 布局）</p>
+
+  <div class="callout callout-info">🔒 只有 <strong>Contract Signed</strong> 的记录可编辑，其他灰色锁定。</div>
+
+  <h4>Master 列表（左 48%）</h4>
+  <table>
+    <tr><th>列</th><th>说明</th></tr>
+    <tr><td>Period</td><td>运营周期（文本输入）</td></tr>
+    <tr><td>公司名称</td><td>供应商名称</td></tr>
+    <tr><td>VM</td><td>登记人</td></tr>
+    <tr><td>4周交接倒计时</td><td>自动计算</td></tr>
+    <tr><td>交接 RM</td><td>交接负责人</td></tr>
+    <tr><td>入驻文件审核</td><td>审核状态</td></tr>
+  </table>
+
+  <h4>Detail 面板（右 52%）— 4 个分区</h4>
+  <ol>
+    <li><strong>交接信息</strong>: 计划运营日期、交接 RM、28 天倒计时</li>
+    <li><strong>基础信息</strong>: Vendor Code、Vendor ID</li>
+    <li><strong>财务信息</strong>: 注册费（金额/延期/状态/DDL）+ 押金（金额/延期/状态/DDL）+ 银行账号</li>
+    <li><strong>采购信息</strong>: 采购注册状态（待处理/进行中/已完成）、结算规则生效日期</li>
+  </ol>
+
+  <h4>SLA 监控徽标</h4>
+  <p>Vendor Code / Vendor ID / 银行账号 / 采购注册：</p>
+  <p><span class="pill pill-g">✅ 按时</span> <span class="pill pill-o">⏰ 延迟</span> <span class="pill pill-r">❌ 超期</span> <span class="pill pill-b">🔵 进行中</span></p>
+
+  <!-- 3.4 -->
+  <h3>3.4 转化分析</h3>
+  <p><strong>位置</strong>: 页面「转化分析」板块 &nbsp;|&nbsp; <strong>用途</strong>: 全局查看线索各阶段分布与转化情况</p>
+
+  <h4>顶部指标卡</h4>
+  <table>
+    <tr><th>指标</th><th>说明</th></tr>
+    <tr><td>总线索</td><td>所有记录数</td></tr>
+    <tr><td>Contract Signed</td><td>签约数 + 占比%</td></tr>
+    <tr><td>Churned</td><td>流失数 + 占比%</td></tr>
+    <tr><td>在途线索</td><td>进行中（非签约非流失）</td></tr>
+  </table>
+
+  <h4>转化漏斗图（左 60%）</h4>
+  <ul>
+    <li>按 8 个阶段排列 + Churned 流失分支</li>
+    <li>每行：阶段名 / 数量 / 占总量% / 步转化率%</li>
+    <li>点击行 → 右侧 VM 详情面板</li>
+  </ul>
+
+  <!-- 3.5 -->
+  <h3>3.5 Vendor 清单</h3>
+  <p><strong>位置</strong>: 页面「Vendor 清单」板块 &nbsp;|&nbsp; <strong>用途</strong>: 独立管理已签约和历史 Vendor</p>
+
+  <h4>显示范围</h4>
+  <ul>
+    <li>Contract Signed 的记录</li>
+    <li>Churned 但有 Vendor Code/ID/CAS/合同链接的记录</li>
+    <li>Excel 导入的历史 Vendor（<code>source=vendor_import</code>）</li>
+  </ul>
+  <div class="callout callout-tip">💡 Vendor 清单数据与线索追踪/入驻跟进/转化分析<strong>隔离</strong>，互不干扰。</div>
+
+  <h4>Master 视图</h4>
+  <table>
+    <tr><th>列</th><th>说明</th></tr>
+    <tr><td>是否活跃</td><td>手动标记（无需管理员）</td></tr>
+    <tr><td>城市</td><td>运营城市</td></tr>
+    <tr><td>Vendor Code</td><td>供应商编码</td></tr>
+    <tr><td>初登记 VM</td><td>登记人</td></tr>
+    <tr><td>交接 RM</td><td>交接负责人</td></tr>
+    <tr><td>OP Zone</td><td>运营区域</td></tr>
+  </table>
+</div>
+
+<!-- ============ 4. 状态机 ============ -->
+<div class="section" id="s4">
+  <h2>4. 谈判进度状态机</h2>
+
+  <h3>标准流转</h3>
+  <div class="flow">
+    <span class="flow-step">NDA Send</span><span class="flow-arrow">→</span>
+    <span class="flow-step">NDA Sign</span><span class="flow-arrow">→</span>
+    <span class="flow-step">1st meeting</span><span class="flow-arrow">→</span>
+    <span class="flow-step">Proposal Meeting</span><span class="flow-arrow">→</span>
+    <span class="flow-step">Contract Requested</span><span class="flow-arrow">→</span>
+    <span class="flow-step">Contract Sent</span><span class="flow-arrow">→</span>
+    <span class="flow-end">Contract Signed ✓</span>
+  </div>
+
+  <h3>流失分支</h3>
+  <p>任何阶段可选择 <span class="pill pill-r">Churned</span> 流失退出。</p>
+
+  <h3>流失唤醒（Reactivate）</h3>
+  <p>Churned 状态选择 <span class="pill pill-b">Reactivate</span> → 记录唤醒时间戳 + 累加唤醒次数 → 重置为 <strong>NDA Send</strong></p>
+
+  <h3>可选值速查</h3>
+  <table>
+    <tr><th>当前状态</th><th>下拉框可选值</th></tr>
+    <tr><td>（空/初始）</td><td>NDA Send</td></tr>
+    <tr><td>NDA Send</td><td>NDA Sign, Churned</td></tr>
+    <tr><td>NDA Sign</td><td>1st meeting, Churned</td></tr>
+    <tr><td>1st meeting</td><td>Proposal Meeting, Churned</td></tr>
+    <tr><td>Proposal Meeting</td><td>Contract Requested, Churned</td></tr>
+    <tr><td>Contract Requested</td><td>Contract Sent, Churned</td></tr>
+    <tr><td>Contract Sent</td><td>Contract Signed, Churned</td></tr>
+    <tr><td>Contract Signed</td><td>终态，下拉框禁用</td></tr>
+    <tr><td>Churned</td><td>Reactivate</td></tr>
+  </table>
+
+  <h3>弹窗触发规则</h3>
+  <table>
+    <tr><th>选择状态</th><th>弹窗</th><th>必填</th></tr>
+    <tr><td><span class="pill pill-o">Contract Requested</span></td><td>入驻文件链接</td><td>Drive链接 (http/https)</td></tr>
+    <tr><td><span class="pill pill-g">Contract Signed</span></td><td>合同链接</td><td>Drive链接 (http/https)</td></tr>
+    <tr><td>其他</td><td>无弹窗</td><td>—</td></tr>
+  </table>
+</div>
+
+<!-- ============ 5. 管理员 ============ -->
+<div class="section" id="s5">
+  <h2>5. 管理员功能</h2>
+
+  <h3>登录</h3>
+  <ol>
+    <li>点击右上角「登录」</li>
+    <li>输入密码：<code>（向管理员索取）</code></li>
+    <li>登录后显示绿色「✓ 管理员」徽标</li>
+  </ol>
+
+  <h3>解锁功能</h3>
+  <table>
+    <tr><th>功能</th><th>说明</th></tr>
+    <tr><td>Excel 下载/导入</td><td>线索数据导入导出</td></tr>
+    <tr><td>Vendor 下载/导入</td><td>Vendor 清单导入导出</td></tr>
+    <tr><td>Vendor 详情</td><td>完整详情面板</td></tr>
+  </table>
+  <div class="callout callout-warn">🔒 密码为固定值，不可修改。Session 有效期 8 小时。</div>
+</div>
+
+<!-- ============ 6. 多语言 ============ -->
+<div class="section" id="s6">
+  <h2>6. 多语言切换</h2>
+  <p>右上角三语切换：<strong>中</strong>（默认）/ <strong>EN</strong> / <strong>ES</strong></p>
+  <p>切换后全部板块动态重渲染，包括标题、表单标签、表头、弹窗、Toast 等。版本号徽标不受影响。</p>
+</div>
+
+<!-- ============ 7. 备份 ============ -->
+<div class="section" id="s7">
+  <h2>7. 数据备份与恢复</h2>
+
+  <h3>自动备份</h3>
+  <table>
+    <tr><th>频率</th><th>范围</th><th>保留</th></tr>
+    <tr><td>每6小时</td><td>本地</td><td>最近7份</td></tr>
+    <tr><td>每24小时</td><td>本地 + 云端（Cooper 空间）</td><td>最近7份</td></tr>
+  </table>
+  <p>备份目录：<code>data/backups/</code>，命名：<code>bd_registration_YYYY-MM-DD_HH-MM-SS.db</code></p>
+
+  <h3>手动备份</h3>
+  <pre><code># 含云端归档
+curl -X POST http://localhost:3002/api/backups/create
+
+# 仅本地
+curl -X POST http://localhost:3002/api/backups/create \
+  -H 'Content-Type: application/json' \
+  -d '{"pushToCloud":false}'</code></pre>
+
+  <h3>从备份恢复</h3>
+  <pre><code># 查看备份列表
+curl http://localhost:3002/api/backups
+
+# 恢复指定备份（会先自动备份当前版本）
+curl -X POST http://localhost:3002/api/backups/restore \
+  -H 'Content-Type: application/json' \
+  -d '{"filename":"bd_registration_2026-06-17_08-00-00.db"}'</code></pre>
+</div>
+
+<!-- ============ 8. Excel ============ -->
+<div class="section" id="s8">
+  <h2>8. Excel 导入导出</h2>
+
+  <h3>导出线索</h3>
+  <ol>
+    <li>管理员登录</li>
+    <li>点击「⬇ 下载」</li>
+    <li>下载 <code>BD_Registration_YYYY-MM-DD.xlsx</code></li>
+  </ol>
+
+  <h3>导入线索</h3>
+  <ol>
+    <li>管理员登录</li>
+    <li>点击「⬆ 上传」</li>
+    <li>选择 Tracking List 格式的 Excel</li>
+    <li>自动映射字段 + 去重</li>
+    <li>查看导入统计（总/成功/跳过/错误）</li>
+  </ol>
+
+  <h3>Vendor 下载/导入</h3>
+  <p>管理员登录 → Vendor 清单板块操作，导入的记录打标 <code>source=vendor_import</code>。</p>
+</div>
+
+<!-- ============ 9. DChat ============ -->
+<div class="section" id="s9">
+  <h2>9. DChat 通知</h2>
+
+  <h3>自动通知场景</h3>
+  <table>
+    <tr><th>场景</th><th>触发条件</th><th>通知内容</th></tr>
+    <tr><td>入驻文件提交</td><td>提交入驻文件 Drive 链接</td><td>供应商 + VM + 文件链接</td></tr>
+    <tr><td>交接倒计时到期</td><td>计划运营日 + 28天后</td><td>供应商 + VM + 逾期提醒</td></tr>
+  </table>
+
+  <h3>测试 DChat 通知</h3>
+  <pre><code>curl -X POST http://localhost:3002/api/dchat/test
+curl http://localhost:3002/api/dchat/status</code></pre>
+
+  <h3>交接检查机制</h3>
+  <ul>
+    <li>每 <strong>1 小时</strong> 自动检查</li>
+    <li>条件：有计划运营日 + Contract Signed + 未通知过</li>
+    <li>到期 → 发 DChat → 标记已通知</li>
+  </ul>
+</div>
+
+<!-- ============ 10. FAQ ============ -->
+<div class="section" id="s10">
+  <h2>10. 常见问题排查</h2>
+
+  <h3>Q1: 同事打不开链接</h3>
+  <ol>
+    <li>确认地址：WiFi 用 <code>&lt;IP&gt;:3002</code> / VPN 用 VPN 地址 / 外网用 ngrok</li>
+    <li>测试连通性：<code>curl http://&lt;IP&gt;:3002/api/health</code></li>
+    <li>返回 <code>{"ok":true}</code> → 通，否则查防火墙/VPN</li>
+  </ol>
+
+  <h3>Q2: 提交报错 "Cannot read properties of null"</h3>
+  <p>刷新页面即可；持续出现则检查浏览器 Console。</p>
+
+  <h3>Q3: 谈判进度选择后没反应</h3>
+  <p>CR/CS 需填链接弹窗；弹窗没出现则检查浏览器弹窗拦截；链接必须 <code>http://</code> 或 <code>https://</code> 开头。</p>
+
+  <h3>Q4: 入驻跟进灰色无法编辑</h3>
+  <p>只有 <strong>Contract Signed</strong> 可编辑入驻信息。</p>
+
+  <h3>Q5: 端口被占用</h3>
+  <pre><code>lsof -i :3002      # 查找占用进程
+kill -9 &lt;PID&gt;      # 释放
+PORT=3003 node server.js  # 或换端口</code></pre>
+
+  <h3>Q6: 数据库锁定 (SQLITE_BUSY)</h3>
+  <p>内置 <code>busy_timeout=5000</code>；关闭 DB Browser 后重试。</p>
+
+  <h3>Q7: ngrok 地址变化</h3>
+  <p>免费版每次重启变化；固定方案：付费版 / VPN / 云服务器。</p>
+</div>
+
+<!-- ============ 11. Playbook ============ -->
+<div class="section" id="s11">
+  <h2>11. 操作 Playbook</h2>
+
+  <div class="playbook-grid">
+    <div class="playbook-card">
+      <h4>A. 新增线索</h4>
+      <ol>
+        <li>填写线索登记表单</li>
+        <li>5字段自动查重</li>
+        <li>无重复 → 提交</li>
+        <li>列表实时刷新</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>B. 推进谈判进度</h4>
+      <ol>
+        <li>找到目标记录</li>
+        <li>点击谈判进度下拉框</li>
+        <li>选择下一阶段</li>
+        <li>CR → 入驻文件链接弹窗</li>
+        <li>CS → 填合同链接弹窗</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>C. 流失后重新激活</h4>
+      <ol>
+        <li>找到 Churned 记录</li>
+        <li>选择 Reactivate</li>
+        <li>重置为 NDA Send</li>
+        <li>记录唤醒时间和次数</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>D. 填写入驻跟进</h4>
+      <ol>
+        <li>切到入驻跟进板块</li>
+        <li>点击 Contract Signed 记录</li>
+        <li>右侧面板填写字段</li>
+        <li>注册费/押金/采购等</li>
+        <li>失焦自动保存</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>E. 设置运营交接</h4>
+      <ol>
+        <li>找到签约记录</li>
+        <li>设定计划运营日期</li>
+        <li>自动计算28天倒计时</li>
+        <li>填写交接 RM</li>
+        <li>到期 → DChat 通知</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>F. 批量导入线索</h4>
+      <ol>
+        <li>管理员登录</li>
+        <li>点击「⬆ 上传」</li>
+        <li>选 Excel 文件</li>
+        <li>查看导入统计</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>G. 导出数据汇报</h4>
+      <ol>
+        <li>管理员登录</li>
+        <li>「⬇ 下载」→ Excel</li>
+        <li>或转化分析截图漏斗</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>H. 查看 VM 转化</h4>
+      <ol>
+        <li>切到转化分析</li>
+        <li>点击漏斗任一阶段</li>
+        <li>右侧看 VM 分布</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>I. Vendor 活跃状态</h4>
+      <ol>
+        <li>Vendor 清单板块</li>
+        <li>切换「是否活跃」</li>
+        <li>无需管理员登录</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>J. 备份恢复</h4>
+      <ol>
+        <li>GET /api/backups</li>
+        <li>选备份文件名</li>
+        <li>POST /api/backups/restore</li>
+        <li>当前版本自动备份后覆盖</li>
+      </ol>
+    </div>
+    <div class="playbook-card">
+      <h4>K. 入驻文件审核</h4>
+      <ol>
+        <li>推进到 Contract Requested</li>
+        <li>填入驻文件 Drive 链接</li>
+        <li>DChat 自动通知审核人</li>
+        <li>选择 已审/驳回</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 12. API ============ -->
+<div class="section" id="s12">
+  <h2>12. API 接口参考</h2>
+
+  <h3>公开接口（无需登录）</h3>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+    <tr><td>GET</td><td><code>/api/records</code></td><td>获取所有记录</td></tr>
+    <tr><td>POST</td><td><code>/api/records</code></td><td>新增记录</td></tr>
+    <tr><td>PUT</td><td><code>/api/records/:id</code></td><td>更新记录</td></tr>
+    <tr><td>POST</td><td><code>/api/check-duplicate</code></td><td>检查重复</td></tr>
+    <tr><td>POST</td><td><code>/api/update-progress</code></td><td>更新谈判进度</td></tr>
+    <tr><td>POST</td><td><code>/api/update-cas</code></td><td>更新 CAS 号</td></tr>
+    <tr><td>POST</td><td><code>/api/update-entry-file</code></td><td>更新入驻文件链接</td></tr>
+    <tr><td>POST</td><td><code>/api/update-onboarding</code></td><td>更新入驻字段</td></tr>
+    <tr><td>POST</td><td><code>/api/update-contract</code></td><td>更新合同链接+进度</td></tr>
+    <tr><td>POST</td><td><code>/api/handover/update</code></td><td>更新交接信息</td></tr>
+    <tr><td>POST</td><td><code>/api/handover/check</code></td><td>手动交接检查</td></tr>
+    <tr><td>POST</td><td><code>/api/vendors/active</code></td><td>更新 Vendor 活跃状态</td></tr>
+    <tr><td>GET</td><td><code>/api/stats</code></td><td>统计信息</td></tr>
+    <tr><td>GET</td><td><code>/api/health</code></td><td>健康检查</td></tr>
+  </table>
+
+  <h3>管理员接口（需 x-admin-token）</h3>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+    <tr><td>POST</td><td><code>/api/admin/login</code></td><td>登录</td></tr>
+    <tr><td>POST</td><td><code>/api/admin/check</code></td><td>验证 Session</td></tr>
+    <tr><td>POST</td><td><code>/api/admin/logout</code></td><td>登出</td></tr>
+    <tr><td>GET</td><td><code>/api/download/excel</code></td><td>下载线索 Excel</td></tr>
+    <tr><td>POST</td><td><code>/api/import/excel-upload</code></td><td>上传 Excel 导入</td></tr>
+    <tr><td>GET</td><td><code>/api/vendors/download</code></td><td>下载 Vendor 清单</td></tr>
+    <tr><td>POST</td><td><code>/api/vendors/import</code></td><td>上传 Vendor Excel</td></tr>
+    <tr><td>GET</td><td><code>/api/backups</code></td><td>备份列表</td></tr>
+    <tr><td>POST</td><td><code>/api/backups/create</code></td><td>手动备份</td></tr>
+    <tr><td>POST</td><td><code>/api/backups/restore</code></td><td>从备份恢复</td></tr>
+  </table>
+
+  <h3>DChat</h3>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+    <tr><td>POST</td><td><code>/api/dchat/test</code></td><td>测试通知</td></tr>
+    <tr><td>GET</td><td><code>/api/dchat/status</code></td><td>配置状态</td></tr>
+  </table>
+</div>
+
+<!-- ============ 13. DB ============ -->
+<div class="section" id="s13">
+  <h2>13. 数据库字段一览</h2>
+  <p>SQLite 文件：<code>data/bd_registration.db</code></p>
+
+  <table>
+    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+    <tr><td>id</td><td>INTEGER PK</td><td>自增主键</td></tr>
+    <tr><td>vmName</td><td>TEXT</td><td>VM 姓名</td></tr>
+    <tr><td>supplierType</td><td>TEXT</td><td>Individual/Corporate/Fleet</td></tr>
+    <tr><td>companyName</td><td>TEXT</td><td>公司名称</td></tr>
+    <tr><td>contactName</td><td>TEXT</td><td>联系人姓名</td></tr>
+    <tr><td>contactPhone</td><td>TEXT</td><td>联系人电话</td></tr>
+    <tr><td>whatsapp</td><td>TEXT</td><td>WhatsApp</td></tr>
+    <tr><td>contactEmail</td><td>TEXT</td><td>联系人邮箱</td></tr>
+    <tr><td>city</td><td>TEXT</td><td>MTY / CDMX</td></tr>
+    <tr><td>zone</td><td>TEXT</td><td>OP ZONE 1~60</td></tr>
+    <tr><td>entryFileLink</td><td>TEXT</td><td>入驻文件链接</td></tr>
+    <tr><td>contractLink</td><td>TEXT</td><td>合同链接</td></tr>
+    <tr><td>negotiationProgress</td><td>TEXT</td><td>谈判进度</td></tr>
+    <tr><td>progressTimestamp</td><td>TEXT</td><td>进度更新时间戳</td></tr>
+    <tr><td>comment</td><td>TEXT</td><td>评论</td></tr>
+    <tr><td>plannedOperationDate</td><td>TEXT</td><td>计划运营日期</td></tr>
+    <tr><td>handoverRM</td><td>TEXT</td><td>交接 RM</td></tr>
+    <tr><td>handoverNotified</td><td>INTEGER</td><td>0/1</td></tr>
+    <tr><td>edited</td><td>INTEGER</td><td>是否已修改 0/1</td></tr>
+    <tr><td>timestamp</td><td>TEXT</td><td>登记时间</td></tr>
+    <tr><td>period</td><td>TEXT</td><td>运营周期</td></tr>
+    <tr><td>mark</td><td>TEXT</td><td>标记</td></tr>
+    <tr><td>fileAudit</td><td>TEXT</td><td>pending/approved/rejected</td></tr>
+    <tr><td>vendorCode</td><td>TEXT</td><td>Vendor Code</td></tr>
+    <tr><td>vendorId</td><td>TEXT</td><td>Vendor ID</td></tr>
+    <tr><td>bankAccount</td><td>TEXT</td><td>银行账号</td></tr>
+    <tr><td>regFeeStatus</td><td>TEXT</td><td>paid / unpaid</td></tr>
+    <tr><td>regFeeDate</td><td>TEXT</td><td>注册费日期</td></tr>
+    <tr><td>depositStatus</td><td>TEXT</td><td>paid / unpaid</td></tr>
+    <tr><td>depositDate</td><td>TEXT</td><td>押金日期</td></tr>
+    <tr><td>regFeeAmount</td><td>TEXT</td><td>注册费金额</td></tr>
+    <tr><td>regFeeDdl</td><td>TEXT</td><td>注册费 DDL</td></tr>
+    <tr><td>depositAmount</td><td>TEXT</td><td>押金金额</td></tr>
+    <tr><td>depositDdl</td><td>TEXT</td><td>押金 DDL</td></tr>
+    <tr><td>regFeeDeferAgreed</td><td>TEXT</td><td>注册费延期同意</td></tr>
+    <tr><td>depositDeferAgreed</td><td>TEXT</td><td>押金延期同意</td></tr>
+    <tr><td>procurementStatus</td><td>TEXT</td><td>pending/in_progress/completed</td></tr>
+    <tr><td>settlementRuleDate</td><td>TEXT</td><td>结算规则生效日期</td></tr>
+    <tr><td>casNumber</td><td>TEXT</td><td>CAS 号</td></tr>
+    <tr><td>vendorCodeFilledAt</td><td>TEXT</td><td>Vendor Code 填写时间戳</td></tr>
+    <tr><td>vendorIdFilledAt</td><td>TEXT</td><td>Vendor ID 填写时间戳</td></tr>
+    <tr><td>bankAccountFilledAt</td><td>TEXT</td><td>银行账号填写时间戳</td></tr>
+    <tr><td>procurementFilledAt</td><td>TEXT</td><td>采购注册填写时间戳</td></tr>
+    <tr><td>reactivatedAt</td><td>TEXT</td><td>唤醒时间戳</td></tr>
+    <tr><td>reactivateCount</td><td>INTEGER</td><td>唤醒次数</td></tr>
+    <tr><td>vendorActive</td><td>TEXT</td><td>active / inactive</td></tr>
+    <tr><td>source</td><td>TEXT</td><td>'' 普通 / vendor_import</td></tr>
+    <tr><td>contractRequestedAt</td><td>TEXT</td><td>CR 时间戳（SLA）</td></tr>
+    <tr><td>contractSentAt</td><td>TEXT</td><td>CS 时间戳</td></tr>
+    <tr><td>fileAuditRequestedAt</td><td>TEXT</td><td>审核请求时间戳</td></tr>
+    <tr><td>fileAuditDoneAt</td><td>TEXT</td><td>审核完成时间戳</td></tr>
+    <tr><td>created_at</td><td>DATETIME</td><td>创建时间</td></tr>
+    <tr><td>updated_at</td><td>DATETIME</td><td>更新时间</td></tr>
+  </table>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<div style="text-align:center; padding:32px 0 0; border-top:1px solid var(--border); color:var(--text3); font-size:12px;">
+  📌 基于 v6.15.0 编写 · 完整版本历史见 <code>VERSION_HISTORY.md</code>
+</div>
+
+</div>
+</body>
+</html>
